@@ -1,7 +1,7 @@
 "use client";
 // The bar across the top of every page (app/layout.tsx mounts it once),
-// over the content column: on the right the Yale apps menu, the theme
-// switch and the account button (YALEMOJI-PLAN Y1); on phones, on the left,
+// over the content column: on the right the theme switch, the Yale apps
+// menu and the account button (YALEMOJI-PLAN Y1); on phones, on the left,
 // the menu button that unfolds the site's links (the desktop sidebar is
 // NavBar). The page's title is the page's own (PageHeading): on desktops it
 // is drawn in this bar's row, at its left.
@@ -51,8 +51,8 @@ export default function TopBar() {
         </button>
         {/* While the phone menu is open, it alone shows (Y1). */}
         <div className={`${menuOpen ? "hidden md:flex" : "flex"} ml-auto items-center gap-2 md:gap-3`}>
-          <AppsMenu />
           <ThemeToggle />
+          <AppsMenu />
           <ProfileMenu />
         </div>
       </div>

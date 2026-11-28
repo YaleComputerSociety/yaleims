@@ -19,7 +19,7 @@ interface App {
 const APPS: App[] = [
   { name: "CourseTable", href: "https://coursetable.com", icon: "coursetable.svg" },
   { name: "Yalies", href: "https://yalies.io", icon: "yalies.png" },
-  { name: "YaleMeals", href: "https://apps.apple.com/us/app/yalemeals/id6755962674", icon: "yale-menus.png", iconClass: "size-[52px] max-w-none -translate-y-[5px]" },
+  { name: "YaleMeals", href: "https://apps.apple.com/us/app/yalemeals/id6755962674", icon: "yale-menus.png", iconClass: "size-10" },
   { name: "ymeets", href: "https://ymeets.com", icon: "ymeetslogo.png", iconClass: "rounded-lg" },
   { name: "Yalemoji", icon: "yalemoji-waffle.png", iconClass: "size-10 rounded-lg" },
   { name: "y/labs", href: "https://yalelabs.io", icon: "ylabs.png", iconClass: "-translate-y-0.5" },
