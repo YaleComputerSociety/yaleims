@@ -29,8 +29,8 @@ const game = (fields: Partial<Match> & { id: string }): Match =>
     ...fields,
   }) as Match;
 
-const entry = (collegeId: string, playerId: string, name: string, netid: string | null, captainStatus: "confirmed" | "removed" | null = null) =>
-  ({ collegeId, playerId, name, netid, captainStatus }) as RosterSheet["items"][number];
+const entry = (collegeId: string, playerId: string, name: string, netid: string | null, captainStatus: "confirmed" | "removed" | null = null, gamesPlayed = 0) =>
+  ({ collegeId, playerId, name, netid, captainStatus, gamesPlayed }) as RosterSheet["items"][number];
 
 describe("sportLayout", () => {
   it("prints the basketball sheet for the league's hoops sports", () => {
@@ -54,21 +54,21 @@ describe("scoresheetOf", () => {
   it("puts each side's players on the roster, by name, without those taken off", async () => {
     api.sheet.mockResolvedValue({
       items: [
-        entry("DC", "u1", "Zoe Adams", "za12"),
-        entry("BF", "u2", "Ben Cho", "bc34"),
+        entry("DC", "u1", "Zoe Adams", "za12", null, 3),
+        entry("BF", "u2", "Ben Cho", "bc34", null, 1),
         entry("DC", "netid-ab56", "Al Brown", null),
         entry("DC", "u3", "Cy Dunn", "cd78", "removed"),
-        entry("DC", "u4", "Di Evans", null, "confirmed"),
+        entry("DC", "u4", "Di Evans", null, "confirmed", 5),
       ],
     });
     api.matches.mockResolvedValue({ items: [] });
     const sheet = await scoresheetOf(game({ id: "g1" }), "CHoops");
     expect(sheet.home.players).toEqual([
-      { netId: "ab56", name: "Al Brown" },
-      { netId: "", name: "Di Evans" },
-      { netId: "za12", name: "Zoe Adams" },
+      { netId: "ab56", name: "Al Brown", gamesPlayed: 0 },
+      { netId: "", name: "Di Evans", gamesPlayed: 5 },
+      { netId: "za12", name: "Zoe Adams", gamesPlayed: 3 },
     ]);
-    expect(sheet.away.players).toEqual([{ netId: "bc34", name: "Ben Cho" }]);
+    expect(sheet.away.players).toEqual([{ netId: "bc34", name: "Ben Cho", gamesPlayed: 1 }]);
     expect(sheet).toMatchObject({ sport: "CHoops", location: "Payne Whitney Gym · Court 2", home: { name: "Davenport" }, away: { name: "Benjamin Franklin" } });
     expect(api.matches).toHaveBeenCalledWith("2026-2027", { sportId: "13", status: "final" });
   });
@@ -86,6 +86,14 @@ describe("scoresheetOf", () => {
     const sheet = await scoresheetOf(game({ id: "g1" }), "CHoops");
     expect(sheet.home.record).toEqual({ wins: 1, losses: 0, ties: 1 });
     expect(sheet.away.record).toEqual({ wins: 0, losses: 2, ties: 1 });
+  });
+
+  it("uses the roster sheet the page has loaded, without reading it again", async () => {
+    api.matches.mockResolvedValue({ items: [] });
+    const loaded = { collegeIds: ["DC", "BF"], supervisor: true, captainOf: [], items: [entry("DC", "u1", "Zoe Adams", "za12", null, 4)], total: 1 };
+    const sheet = await scoresheetOf(game({ id: "g1" }), "CHoops", loaded);
+    expect(sheet.home.players).toEqual([{ netId: "za12", name: "Zoe Adams", gamesPlayed: 4 }]);
+    expect(api.sheet).not.toHaveBeenCalled();
   });
 
   it("prints a side not known yet as TBD, without reading a roster", async () => {

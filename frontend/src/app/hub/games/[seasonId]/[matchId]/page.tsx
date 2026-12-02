@@ -22,6 +22,7 @@ import { EditMatchModal } from "@/components/hub/admin/EditMatchModal";
 import { useSeasonDetail } from "@/context/SeasonContext";
 import { useSession } from "@/context/SessionContext";
 import { deleteMatch, editMatch, fetchMatch, type Match } from "@/lib/api/matches";
+import type { RosterSheet as RosterSheetData } from "@/lib/api/roster";
 import { sideName } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 
@@ -38,6 +39,8 @@ export default function GamePage() {
   const [tab, setTab] = useState<Tab>("roster");
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  // The roster sheet as last loaded, for the scoresheet; by game, so another game's never prints.
+  const [loadedSheet, setLoadedSheet] = useState<{ matchId: string; sheet: RosterSheetData } | null>(null);
 
   const load = useCallback(() => {
     fetchMatch(seasonId, matchId).then(setMatch, (err) => setError((err as Error).message));
@@ -148,7 +151,9 @@ export default function GamePage() {
           </div>
           {supervisor && !cancelled && (
             <div className="mt-3">
-              <PrintButton game={() => scoresheetOf(match, sport?.name ?? "")} />
+              <PrintButton
+                game={() => scoresheetOf(match, sport?.name ?? "", loadedSheet?.matchId === match.id ? loadedSheet.sheet : null)}
+              />
             </div>
           )}
         </header>
@@ -170,7 +175,7 @@ export default function GamePage() {
         {tab === "score" && viewer.can.score ? (
           <ScorePanel match={match} onSaved={load} />
         ) : (
-          <RosterSheet match={match} />
+          <RosterSheet match={match} onChange={(sheet) => setLoadedSheet({ matchId: match.id, sheet })} />
         )}
       </div>
 
