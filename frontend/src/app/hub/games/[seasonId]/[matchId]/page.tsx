@@ -1,7 +1,8 @@
 "use client";
 // One game on game day: the roster sheet (a captain
 // prepares their side; a supervisor takes attendance) and, for supervisors,
-// the score; the ⋯ menu edits, cancels or deletes the game. The tabs and the
+// the score and the printable scoresheet; the ⋯ menu edits, cancels or
+// deletes the game. The tabs and the
 // menu follow what the session says the viewer may do; the server checks
 // each call again.
 import { useCallback, useEffect, useState } from "react";
@@ -14,11 +15,14 @@ import LoadingScreen from "@/components/layout/LoadingScreen";
 import SignInPrompt from "@/components/layout/SignInPrompt";
 import RosterSheet from "@/components/gameday/RosterSheet";
 import ScorePanel from "@/components/gameday/ScorePanel";
+import PrintButton from "@/components/scoresheet/PrintButton";
+import { scoresheetOf } from "@/components/scoresheet/fromMatch";
 import { CancelledBadge } from "@/components/games/CancelledBadge";
 import { EditMatchModal } from "@/components/hub/admin/EditMatchModal";
 import { useSeasonDetail } from "@/context/SeasonContext";
 import { useSession } from "@/context/SessionContext";
 import { deleteMatch, editMatch, fetchMatch, type Match } from "@/lib/api/matches";
+import type { RosterSheet as RosterSheetData } from "@/lib/api/roster";
 import { sideName } from "@/lib/format";
 import { useNow } from "@/lib/useNow";
 
@@ -35,6 +39,8 @@ export default function GamePage() {
   const [tab, setTab] = useState<Tab>("roster");
   const [menuOpen, setMenuOpen] = useState(false);
   const [editing, setEditing] = useState(false);
+  // The roster sheet as last loaded, for the scoresheet; by game, so another game's never prints.
+  const [loadedSheet, setLoadedSheet] = useState<{ matchId: string; sheet: RosterSheetData } | null>(null);
 
   const load = useCallback(() => {
     fetchMatch(seasonId, matchId).then(setMatch, (err) => setError((err as Error).message));
@@ -143,6 +149,13 @@ export default function GamePage() {
             {match.venue ? ` · ${match.venue}` : ""}
             {match.venueDetail ? ` · ${match.venueDetail}` : ""}
           </div>
+          {supervisor && !cancelled && (
+            <div className="mt-3">
+              <PrintButton
+                game={() => scoresheetOf(match, sport?.name ?? "", loadedSheet?.matchId === match.id ? loadedSheet.sheet : null)}
+              />
+            </div>
+          )}
         </header>
 
         {viewer.can.score && (
@@ -162,7 +175,7 @@ export default function GamePage() {
         {tab === "score" && viewer.can.score ? (
           <ScorePanel match={match} onSaved={load} />
         ) : (
-          <RosterSheet match={match} />
+          <RosterSheet match={match} onChange={(sheet) => setLoadedSheet({ matchId: match.id, sheet })} />
         )}
       </div>
 
