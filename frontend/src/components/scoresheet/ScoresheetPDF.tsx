@@ -15,24 +15,17 @@ const ROW_HEIGHT = 15;
 const MIN_ROW_HEIGHT = 10;
 /** Between the two team columns; the VS mark sits in it. */
 const GUTTER = 16;
-const COL = { gp: 20, id: 72, status: 34, number: 18 };
+const COL = { gp: 20, id: 72, number: 18 };
 const BORDER = 0.75;
 const STRIPE = "#e3e3e3";
-const STATUSES: [string, string][] = [
-  ["G", "Gender missing"],
-  ["M", "Membership missing"],
-  ["S", "Suspended"],
-  ["W", "Waivers unsigned"],
-];
 const POSSESSION = "H V H V H V H V H V H V H V H V";
 
 const s = StyleSheet.create({
   page: { paddingVertical: 24, paddingHorizontal: 28, fontFamily: "Helvetica", fontSize: 7.5, flexDirection: "column" },
 
   header: { flexDirection: "row", alignItems: "flex-start" },
-  // The two side columns are as wide as each other so the details between them sit at the page's center.
-  brandCol: { width: 190 },
-  legendSide: { width: 190, alignItems: "flex-end" },
+  // The brand and an empty column as wide on the right put the details between them at the page's center.
+  sideCol: { width: 190 },
   brand: { fontFamily: "Helvetica-Bold", fontSize: 18, letterSpacing: 0.5 },
   logo: { width: LOGO_WIDTH, height: LOGO_WIDTH / LOGO_RATIO },
   badge: {
@@ -50,10 +43,6 @@ const s = StyleSheet.create({
   where: { fontSize: 9.5, marginTop: 3 },
   gameNo: { fontFamily: "Helvetica-Bold", fontSize: 11, marginTop: 3 },
   possession: { fontSize: 7.5, marginTop: 6, textAlign: "center" },
-  legendCol: { width: 112 },
-  legendTitle: { fontFamily: "Helvetica-Bold", fontSize: 7.5, paddingBottom: 3, borderBottomWidth: 1 },
-  legendRow: { flexDirection: "row", paddingVertical: 2.5, borderBottomWidth: 0.5, borderColor: "#ccc" },
-  legendCode: { fontFamily: "Helvetica-Bold", width: 12 },
 
   teamsHead: { flexDirection: "row", alignItems: "center", marginTop: 6, marginBottom: 3 },
   teamName: { flex: 1, fontFamily: "Helvetica-Bold", fontSize: 9.5, textAlign: "center" },
@@ -105,7 +94,7 @@ function Header({ game, layout, logo }: { game: Game; layout: SportLayout; logo?
   const startsAt = new Date(game.startsAt);
   return (
     <View style={s.header}>
-      <View style={s.brandCol}>
+      <View style={s.sideCol}>
         {logo ? <PdfImage src={logo} style={s.logo} /> : <Text style={s.brand}>YaleIMs</Text>}
         <Text style={s.badge}>{game.sport.toUpperCase()}</Text>
         {/* {game.league && <Text style={s.league}>{game.league}</Text>} */}
@@ -124,17 +113,7 @@ function Header({ game, layout, logo }: { game: Game; layout: SportLayout; logo?
           </Text>
         )}
       </View>
-      <View style={s.legendSide}>
-        <View style={s.legendCol}>
-          <Text style={s.legendTitle}>Player Status</Text>
-          {STATUSES.map(([code, meaning]) => (
-            <View key={code} style={s.legendRow}>
-              <Text style={s.legendCode}>{code}</Text>
-              <Text>= {meaning}</Text>
-            </View>
-          ))}
-        </View>
-      </View>
+      <View style={s.sideCol} />
     </View>
   );
 }
@@ -158,7 +137,6 @@ function RosterTable({ players, columns, rows, minRows }: { players: Player[]; c
   const head: [string, Size, boolean][] = [
     ["GP", { width: COL.gp }, false],
     ["NetID", { width: COL.id }, false],
-    ["Status", { width: COL.status }, false],
     ["Name", { flex: 1 }, false],
     ["#", { width: COL.number }, true],
     ...columns.map((c): [string, Size, boolean] => [c.header, { width: c.width }, true]),
@@ -179,9 +157,6 @@ function RosterTable({ players, columns, rows, minRows }: { players: Player[]; c
           </View>
           <View style={[s.cell, { width: COL.id }]}>
             <Text style={s.oneLine}>{player?.netId ?? ""}</Text>
-          </View>
-          <View style={[s.cell, { width: COL.status }]}>
-            <Text style={s.centered}>{player?.status ?? ""}</Text>
           </View>
           <View style={[s.cell, { flex: 1 }]}>
             <Text style={s.oneLine}>{player?.name ?? ""}</Text>

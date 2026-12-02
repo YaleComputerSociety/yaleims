@@ -8,8 +8,6 @@ export interface Player {
   jerseyNumber?: string;
   /** The "GP" column: games played this season; blank when unknown. */
   gamesPlayed?: number;
-  /** The "Status" column: G, M, S and/or W (see the sheet's legend); blank when clear. */
-  status?: string;
 }
 
 export interface TeamRecord {
