@@ -146,7 +146,8 @@ npm run test:integration -- tests/rules/firestore.test.ts
 ```
 
 The integration wrapper starts Next on 3210 in `.next-test/`, supplies a
-throwaway session secret, and serves fake Yalies on 3211 and fake CAS on 3212.
+throwaway session secret, and serves fake Yalies on 3211, fake CAS on 3212 and
+fake Yalemoji on 3213.
 A test-only fetch preload redirects validation; the app's CAS authority is fixed.
 Use the wrapper
 rather than invoking the integration Vitest project directly. Its helpers
@@ -255,7 +256,10 @@ See Firebase's [rollout and rollback documentation](https://firebase.google.com/
    CAS service registration accepts `/api/auth/redirect?state=...`; the local
    fixtures cannot establish either production setting. Old pending callbacks
    without a matching attempt land on `/sign-in-failed`; existing sessions stay valid.
-4. Run the pinned rollout:
+4. Run the pinned rollout: Actions → Deploy → Run workflow with the full SHA,
+   then approve the `production` environment. The workflow refuses a commit
+   that is not on `main` or has not passed CI, and records the deployment on
+   GitHub. The same rollout from a terminal:
    `npx -y firebase-tools@14 apphosting:rollouts:create yaleims-1 -g FULL_COMMIT_SHA --project yims-125a2`.
 5. Check rollout/build logs, the live site signed out and in, relevant roles,
    and the feature's stored effects. Coordinate rules changes with the code
@@ -266,6 +270,8 @@ For rollback, use App Hosting's rollback controls to return to a known-good
 build and restore compatible rules as needed. Verify data/index compatibility
 before rollback. Avoid bare `firebase deploy`; target the intended resource.
 `frontend/apphosting.yaml` contains deployment environment and Secret Manager
-references. `JWT_SECRET` and `YALIES_API_KEY` are runtime secrets; changing the
-session secret signs everyone out. Keep production secrets out of local files
+references. `JWT_SECRET`, `YALIES_API_KEY` and `YALEMOJI_API_KEY` are runtime
+secrets; changing the session secret signs everyone out. A secret named there
+must exist in Secret Manager, with the backend granted access, before the
+rollout that adds it, or that build fails. Keep production secrets out of local files
 and source control.
