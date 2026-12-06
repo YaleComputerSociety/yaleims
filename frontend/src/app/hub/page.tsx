@@ -229,6 +229,14 @@ const Dashboard: React.FC = () => {
               gradient: "from-fuchsia-500/10 to-pink-500/10",
               when: can.editSchedule,
             },
+            {
+              title: "Special Games",
+              link: "/hub/special-games",
+              icon: "🏃",
+              description: "Upload a cross country meet's results from its sheet",
+              gradient: "from-sky-500/10 to-indigo-500/10",
+              when: can.editSchedule,
+            },
           ]}
         />
 

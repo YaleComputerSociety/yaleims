@@ -78,6 +78,7 @@ describe("reads", () => {
     "seasons/2026-2027/matches/abc/roster/a@yale.edu",
     "seasons/2026-2027/matches/abc/scoreReports/r1",
     "seasons/2026-2027/brackets/b1",
+    "seasons/2026-2027/meets/m1",
     "seasons/2026-2027/auditLog/e1",
     "users/a@yale.edu",
     "usernames/bulldog1",

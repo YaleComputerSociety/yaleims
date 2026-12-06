@@ -1,7 +1,7 @@
 // The local dev dataset: a made-up league (no real people) loaded into the
 // Firestore EMULATOR. Two seasons, the real colleges and sports, fictional
 // players (player001@example.edu …), games with results, playoffs with byes,
-// tournaments, sign-ups, score reports and MVPs. Game dates are placed
+// tournaments, sign-ups, score reports, MVPs and a cross country meet. Game dates are placed
 // relative to today, so there are always recent results and upcoming games.
 //
 // Simple records (people, colleges, sports) are written directly. Games,
@@ -19,6 +19,7 @@
 // random numbers, handed out to games in a fixed order).
 import type { QueryDocumentSnapshot } from "firebase-admin/firestore";
 import type { BracketSlotInput } from "@/lib/api/brackets";
+import type { RaceInput } from "@/lib/api/meets";
 import type { Actor } from "@/server/data/auditLog";
 import type { MatchDoc, PlayerDoc, RosterEntryDoc, SeasonRole, SportDoc, Term, UserDoc } from "@/types/firestore";
 
@@ -44,6 +45,8 @@ const { setCaptain } = await import("@/server/services/roles");
 const { signUp } = await import("@/server/services/signups");
 const { addScoreReport, resolveScoreReport } = await import("@/server/data/scoreReports");
 const { setMvp } = await import("@/server/services/mvps");
+const { meetInputSchema } = await import("@/lib/api/meets");
+const { createMeet } = await import("@/server/services/meets");
 
 // ── Reference data ─────────────────────────────────────────────────────────
 
@@ -370,6 +373,42 @@ async function activity(seasonSports: (SportDoc & { id: string })[]): Promise<vo
   }
 }
 
+// ── A meet: a special game scored by finishing place ───────────────────────
+
+/**
+ * A race with made-up runners in a random finishing order. `absent` colleges
+ * sent no one and `short` ones a single runner (so they score penalties);
+ * every other college has `perCollege`. A few names were never entered, and
+ * one more runner did not finish. Bibs count up from `firstBib`.
+ */
+function race(distance: string, division: "men" | "women", perCollege: number, absent: string[], short: string[], firstBib: number): RaceInput {
+  const field = ids
+    .filter((c) => !absent.includes(c))
+    .flatMap((c) => Array.from({ length: short.includes(c) ? 1 : perCollege }, () => c))
+    .map((collegeId) => ({ collegeId, order: random() }))
+    .sort((a, b) => a.order - b.order);
+  const entries: RaceInput["entries"] = field.map(({ collegeId }, i) => ({
+    place: i + 1, bib: firstBib + i, name: random() < 0.1 ? null : `${pick(FIRST)} ${pick(LAST)}`, collegeId,
+  }));
+  entries.push({ place: null, bib: firstBib + field.length, name: `${pick(FIRST)} ${pick(LAST)}`, collegeId: pick(ids) });
+  return { distance, division, entries };
+}
+
+/** Saves a finished cross country meet (a 5K and a 1 mile, men's and women's) through the meets service. */
+async function meet(seasonId: string, name: string, day: Date): Promise<void> {
+  const input = meetInputSchema.parse({
+    name, date: easternDate(day), location: "Yale Golf Course",
+    races: [
+      race("5K", "men", 4, ["GH", "MY"], ["JE", "TC"], 1),
+      race("5K", "women", 3, ["BF", "BK", "GH", "JE", "MY", "SM", "TC"], ["PC", "DC"], 100),
+      race("1 Mile", "men", 5, ["BR", "MC", "PC", "TC"], ["SM", "JE"], 200),
+      race("1 Mile", "women", 3, ["BR", "JE", "PC", "SM", "TC", "TD"], ["BK", "GH"], 300),
+    ],
+  });
+  const result = await createMeet(seasonId, input, SEED_ACTOR);
+  if (result.status !== "created") throw new Error(`${name}: ${JSON.stringify(result)}`);
+}
+
 // ── Run ────────────────────────────────────────────────────────────────────
 
 const started = Date.now();
@@ -404,6 +443,8 @@ const nowPlayed = await scorePlayed(CURRENT, sportNames);
 await bracket(CURRENT, "playoffs", playoffsName(termSports[0].name), termSports[0].name, dayAt(30, 10), false);
 await bracket(CURRENT, "tournament", `${termSports[1].name} One Day Tournament`, termSports[1].name, dayAt(3, 10), false);
 await activity(termSports);
+// After everything else, so the random numbers the games above use stay the same.
+await meet(CURRENT, "IM Cross Country", dayAt(-12, 16));
 
 console.log(
   `Done in ${Math.round((Date.now() - started) / 1000)}s: ${lastPlayed} + ${nowPlayed} regular games scored, ` +

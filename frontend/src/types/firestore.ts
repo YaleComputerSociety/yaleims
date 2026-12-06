@@ -368,6 +368,55 @@ export interface BracketDoc {
   createdAt: StoredTimestamp;
 }
 
+// ── Meets: special games scored by finishing place ─────────────────────────
+
+/** Who a race is for. */
+export type RaceDivision = "men" | "women" | "open";
+
+/** One runner in one race, as the results sheet has them (not linked to an account). */
+export interface RaceEntry {
+  /** Their finishing place in the race, from 1; null: did not finish. */
+  place: number | null;
+  /** null: none recorded. */
+  bib: number | null;
+  /** As written at registration; null: not entered (the pages show the bib). */
+  name: string | null;
+  collegeId: string;
+}
+
+/** One race of a meet: a distance run by one division. */
+export interface MeetRace {
+  /** A slug of the distance and division ("1-mile-men"), unique in the meet. */
+  id: string;
+  /** As shown: "5K", "1 Mile". */
+  distance: string;
+  division: RaceDivision;
+  /** The finishers in place order (places 1…n, each once), then those who did not finish. */
+  entries: RaceEntry[];
+}
+
+/**
+ * seasons/{s}/meets/{meetId}: a special game whose colleges are ranked by
+ * their runners' finishing places (cross country), with every race and
+ * runner in the one doc. The team scores are not stored: lib/meets.ts
+ * works them out from the entries, the only source. The id is a slug of
+ * the name.
+ */
+export interface MeetDoc {
+  seasonId: string;
+  name: string;
+  /** The day it was held; null: not known. */
+  date: EasternDate | null;
+  location: string | null;
+  /** How many of a college's finishers count toward its score in each race. */
+  scorers: number;
+  races: MeetRace[];
+  createdAt: StoredTimestamp;
+  updatedAt: StoredTimestamp;
+  /** The user id of whoever last saved the results. */
+  updatedBy: string;
+}
+
 // ── seasons/{s}/auditLog/{entryId} ─────────────────────────────────────────
 
 /**

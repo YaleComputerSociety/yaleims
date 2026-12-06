@@ -65,7 +65,8 @@ npm run dev:emulator
 ```
 
 Open [localhost:3000](http://localhost:3000). The synthetic seed includes two
-seasons, colleges, sports, games, standings, rosters, reports, and brackets.
+seasons, colleges, sports, games, standings, rosters, reports, brackets, and a
+cross country meet.
 Dates move with today. **Seeding wipes the configured emulator project's
 data**; reseed and refresh when you need a clean starting point.
 

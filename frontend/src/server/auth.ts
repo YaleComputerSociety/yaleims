@@ -144,7 +144,7 @@ async function isCaptainOf(viewer: Viewer, collegeId: string, sportId?: string):
 }
 
 export const can = {
-  /** Create, edit, cancel and delete games; create and delete brackets and tournaments. */
+  /** Create, edit, cancel and delete games; create and delete brackets and tournaments; save and delete meets' results. */
   editSchedule: isSupervisor,
   /** Score and undo games; see every score report, with reporters' user ids, and resolve them. */
   score: isSupervisor,

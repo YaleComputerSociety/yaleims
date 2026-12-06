@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect, useMemo, Suspense } from "react";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import { useBracket } from "@/hooks/useBracket";
 import GlassDropdown from "@/components/ui/GlassDropdown";
 import BracketCell from "@/components/brackets/BracketCell";
@@ -53,6 +54,11 @@ const TournamentsPage: React.FC = () => {
   const [list, setList] = useState<{ season: string; items: Bracket[] }>({ season: "", items: [] });
   const tournaments = useMemo(() => (list.season === season ? list.items : []), [list, season]);
   const [selectedId, setSelectedId] = useState<string>("");
+  // The menu's link to one tournament: /tournaments?tournament={id}.
+  const wantedId = useSearchParams().get("tournament");
+  useEffect(() => {
+    if (wantedId && tournaments.some((t) => t.id === wantedId)) setSelectedId(wantedId);
+  }, [wantedId, tournaments]);
   const [loading, setLoading] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
   const [hoveredTeam, setHoveredTeam] = useState<string | null>(null);
@@ -335,4 +341,11 @@ const TournamentsPage: React.FC = () => {
   );
 };
 
-export default TournamentsPage;
+// useSearchParams needs a Suspense boundary on a prerendered page.
+export default function TournamentsPageWithSuspense() {
+  return (
+    <Suspense fallback={<LoadingScreen />}>
+      <TournamentsPage />
+    </Suspense>
+  );
+}

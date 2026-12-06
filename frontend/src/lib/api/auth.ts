@@ -13,7 +13,7 @@ export const signInUrl = (from: string) =>
 
 /** What the viewer may do anywhere (server/auth.ts `can`); per-college and per-team rights are checked by each call. */
 export interface ViewerPermissions {
-  /** Create, edit, cancel and delete games, brackets and tournaments. */
+  /** Create, edit, cancel and delete games, brackets, tournaments and meets' results. */
   editSchedule: boolean;
   /** Score games; see and resolve score reports. */
   score: boolean;

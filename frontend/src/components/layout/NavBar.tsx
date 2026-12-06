@@ -21,6 +21,8 @@ import { FaQuestionCircle } from "react-icons/fa";
 import { getVersionedImage } from "@/lib/images";
 import { MdOutlineSportsScore, MdSports } from "react-icons/md";
 import { TbBrackets, TbTournament } from "react-icons/tb";
+import { MdKeyboardArrowDown, MdKeyboardArrowRight } from "react-icons/md";
+import { useSpecialGameLinks, type SpecialGameLink } from "@/hooks/useSpecialGameLinks";
 
 const UserProfileButton: React.FC<{ name: string }> = ({ name }) => {
   return (
@@ -50,11 +52,33 @@ const NavBar: React.FC = () => {
     return pathname === href || pathname.startsWith(href + "/");
   };
 
-  const baseLink = "transition-all flex items-center p-2 rounded-md";
+  const rowBase = "transition-all flex items-center rounded-md";
+  const baseLink = `${rowBase} p-2`;
   const hoverLink = "hover:bg-slate-300 dark:hover:bg-slate-800";
   const activeLink = "bg-blue-600 text-yellow-500 text-white dark:bg-slate-800 dark:text-yellow-500 font-semibold";
 
   const homeActive = isActive("/");
+
+  // The Special Games group: open on its own pages until the chevron says otherwise.
+  const [groupPicked, setGroupPicked] = useState<boolean | null>(null);
+  const groupOpen = groupPicked ?? (isActive("/special-games") || isActive("/tournaments"));
+  const events = useSpecialGameLinks(groupOpen);
+  const groupToggle = {
+    type: "button" as const,
+    "aria-expanded": groupOpen,
+    "aria-label": `${groupOpen ? "Hide" : "Show"} this season's special games`,
+    onClick: () => setGroupPicked(!groupOpen),
+  };
+  const newMark = (
+    <span className="shrink-0 text-[10px] leading-4 font-bold px-2 rounded-full border text-blue-700 bg-blue-100 border-blue-200 dark:text-blue-200 dark:bg-blue-900/50 dark:border-blue-400/20">
+      NEW
+    </span>
+  );
+  /** The page shown is this event's. Every tournament shares /tournaments, so one is marked only when it is the only one. */
+  const eventActive = (event: SpecialGameLink) =>
+    event.kind === "meet"
+      ? pathname === event.href
+      : pathname === "/tournaments" && events?.filter((e) => e.kind === "tournament").length === 1;
 
   const toggleNavbar = () => {
     setisClick(!isClick);
@@ -70,7 +94,9 @@ const NavBar: React.FC = () => {
     { href: "/", text: "Leaderboard", icon: <MdOutlineLeaderboard /> },
     { href: "/games", text: "Games", icon: <MdSports /> },
     { href: "/brackets", text: "Playoff Brackets", icon: <TbBrackets /> },
-    { href: "/tournaments", text: "Tournaments", icon: <TbTournament /> },
+    // Meets and tournaments; a tournament's bracket page (/tournaments) keeps it lit.
+    // A group: it opens to list the season's events (useSpecialGameLinks).
+    { href: "/special-games", text: "Special Games", icon: <TbTournament />, also: "/tournaments", group: true },
     { href: "/about-us", text: "About Us", icon: <IoInformationCircleOutline /> },
     { href: "/about-sports", text: "About Sports", icon: <MdOutlineSportsScore /> },
     { href: "/faq", text: "FAQ", icon: <FaQuestionCircle /> },
@@ -93,7 +119,44 @@ const NavBar: React.FC = () => {
         
         <div className={`flex mp:text-base text-sm flex-col space-y-1 ${collapsed ? "items-center" : "items-left"}`}>
           {links.map((link) => {
-            const active = isActive(link.href);
+            const active = isActive(link.href) || (!!link.also && isActive(link.also));
+            if (link.group && !collapsed) {
+              return (
+                <div key={link.href} className="flex flex-col">
+                  <div className={`${rowBase} ${active ? activeLink : hoverLink}`}>
+                    <Link href={link.href} className="flex items-center flex-1 min-w-0 py-2 pl-2" onClick={resetFilters}>
+                      <span className="mp:pr-2 pr-1">{link.icon}</span>
+                      {link.text}
+                    </Link>
+                    <button {...groupToggle} aria-controls="special-games-menu" className="self-stretch px-1 rounded-md hover:bg-black/10 dark:hover:bg-white/10">
+                      {groupOpen ? <MdKeyboardArrowDown size={18} /> : <MdKeyboardArrowRight size={18} />}
+                    </button>
+                  </div>
+                  {groupOpen && (
+                    <div id="special-games-menu" className="mt-1 ml-4 pl-2 flex flex-col gap-0.5 border-l border-blue-300 dark:border-blue-400/30 text-[13px] leading-snug">
+                      {events === null && <span className="p-2 text-gray-500 dark:text-gray-400 animate-pulse">Loading…</span>}
+                      {events?.map((event) => (
+                        <Link
+                          key={event.href}
+                          href={event.href}
+                          onClick={resetFilters}
+                          aria-current={eventActive(event) ? "page" : undefined}
+                          className={`${rowBase} justify-between gap-2 p-2 ${
+                            eventActive(event) ? "bg-blue-100 dark:bg-slate-800 font-semibold text-gray-900 dark:text-white" : hoverLink
+                          }`}
+                        >
+                          {event.text}
+                          {event.isNew && newMark}
+                        </Link>
+                      ))}
+                      <Link href={link.href} onClick={resetFilters} className="p-2 font-semibold text-blue-700 dark:text-blue-300 hover:underline">
+                        All Special Games →
+                      </Link>
+                    </div>
+                  )}
+                </div>
+              );
+            }
             return (
             <Link
               key={link.href}
@@ -194,17 +257,46 @@ const NavBar: React.FC = () => {
       {/* Harmburger Menu */}
       {isClick && (
         <div className="mg:hidden bg-white dark:bg-black flex flex-col pb-4 px-3 space-y-4 rounded-b-lg shadow-lg">
-          {links.map((link, index) => (
-            <Link
-              key={index + "-second"}
-              href={link.href}
-              onClick={turnMenuOff}
-              className="hover:text-slate-300 dark:hover:text-blue-300 flex justify-center items-center font-medium transition duration-200"
-              target={link.text === "Feedback" ? "_blank" : ""}
-            >
-              {link.text}
-            </Link>
-          ))}
+          {links.map((link, index) => {
+            const row = (
+              <Link
+                key={index + "-second"}
+                href={link.href}
+                onClick={turnMenuOff}
+                className="hover:text-slate-300 dark:hover:text-blue-300 flex justify-center items-center font-medium transition duration-200"
+                target={link.text === "Feedback" ? "_blank" : ""}
+              >
+                {link.text}
+              </Link>
+            );
+            if (!link.group) return row;
+            return (
+              <React.Fragment key={index + "-second"}>
+                {/* The chevron hangs to the right of the centred name. */}
+                <div className="relative flex justify-center items-center">
+                  {row}
+                  <button {...groupToggle} className="absolute left-1/2 ml-16 p-2 text-gray-700 dark:text-gray-200">
+                    {groupOpen ? <MdKeyboardArrowDown size={20} /> : <MdKeyboardArrowRight size={20} />}
+                  </button>
+                </div>
+                {groupOpen &&
+                  events?.map((event) => (
+                    <Link
+                      key={event.href}
+                      href={event.href}
+                      onClick={turnMenuOff}
+                      aria-current={eventActive(event) ? "page" : undefined}
+                      className={`flex justify-center items-center gap-2 text-sm transition duration-200 hover:text-slate-400 dark:hover:text-blue-300 ${
+                        eventActive(event) ? "font-semibold text-blue-700 dark:text-yellow-500" : "text-gray-600 dark:text-gray-300"
+                      }`}
+                    >
+                      {event.text}
+                      {event.isNew && newMark}
+                    </Link>
+                  ))}
+              </React.Fragment>
+            );
+          })}
           <div>
             {loading ? (
               <div className="animate-pulse text-gray-300 text-center">

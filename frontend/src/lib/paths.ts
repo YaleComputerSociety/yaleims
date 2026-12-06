@@ -68,6 +68,10 @@ export const paths = {
   bracket: (seasonId: string, bracketId: string) =>
     `${season(seasonId)}/brackets/${seg(bracketId)}`,
 
+  /** Special games scored by finishing place (cross country). */
+  meets: (seasonId: string) => `${season(seasonId)}/meets`,
+  meet: (seasonId: string, meetId: string) => `${season(seasonId)}/meets/${seg(meetId)}`,
+
   auditLog: (seasonId: string) => `${season(seasonId)}/auditLog`,
 };
 

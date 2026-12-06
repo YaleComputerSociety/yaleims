@@ -26,25 +26,26 @@ function InnerLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <div
-      className={`flex flex-col transition-all duration-200 min-h-screen md:grid ${
-        collapsed
-          ? "md:grid-cols-[0.05fr_0.95fr]"
-          : "md:grid-cols-[0.16fr_0.84fr]"
-      }`}
-    >
-      <div className="transition-all duration-200">
-        <NavBar />
-      </div>
-      <div className="transition-all duration-200">
-        <SeasonProvider>
+    // Around the menu as well: its Special Games group lists the current season's events.
+    <SeasonProvider>
+      <div
+        className={`flex flex-col transition-all duration-200 min-h-screen md:grid ${
+          collapsed
+            ? "md:grid-cols-[0.05fr_0.95fr]"
+            : "md:grid-cols-[0.16fr_0.84fr]"
+        }`}
+      >
+        <div className="transition-all duration-200">
+          <NavBar />
+        </div>
+        <div className="transition-all duration-200">
           {children}
           <AffiliationNotice />
-        </SeasonProvider>
-        <Footer />
-      </div>    
-      <ToastContainer />      
-    </div>
+          <Footer />
+        </div>
+        <ToastContainer />
+      </div>
+    </SeasonProvider>
   );
 }
 

@@ -14,7 +14,7 @@ rules_version = '2';
 //   (useStandings). A college's subcollections (teams, MVPs) stay denied.
 //
 // Everything else is denied: users, usernames, players, matches and their
-// rosters and score reports, teams, sports, brackets, MVPs, the audit log,
+// rosters and score reports, teams, sports, brackets, meets, MVPs, the audit log,
 // `config`, and the pre-v3 collections (the pre-v3 build read them from the
 // browser; going back to it needs the earlier rules too).
 service cloud.firestore {
